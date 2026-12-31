@@ -3,6 +3,7 @@ package node
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
 	"sublink/models"
@@ -11,12 +12,19 @@ import (
 
 var ErrInvalidManualLink = errors.New("invalid node link")
 
+func invalidManualLinkError(cause error) error {
+	if cause == nil {
+		return ErrInvalidManualLink
+	}
+	return fmt.Errorf("%w: %v", ErrInvalidManualLink, cause)
+}
+
 // AddManualLink imports a single link using the registry and the configured
 // cross-airport deduplication policy. The returned duplicate is a skipped import.
 func AddManualLink(record *models.Node, link string, crossAirportDedup bool) (*models.Node, error) {
 	identity, err := protocol.ExtractLinkIdentity(link)
 	if err != nil {
-		return nil, ErrInvalidManualLink
+		return nil, invalidManualLinkError(err)
 	}
 	if strings.TrimSpace(record.Name) == "" {
 		record.Name = models.GenerateUniqueNodeName(identity.Name, 0, nil)

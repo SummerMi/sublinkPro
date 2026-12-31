@@ -553,7 +553,13 @@ func NodeAdd(c *gin.Context) {
 			return
 		}
 		if errors.Is(err, node.ErrInvalidManualLink) {
-			utils.FailWithMsg(c, "解析节点链接失败")
+			reason := strings.TrimPrefix(err.Error(), node.ErrInvalidManualLink.Error())
+			reason = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(reason), ":"))
+			if reason == "" {
+				utils.FailWithMsg(c, "解析节点链接失败")
+			} else {
+				utils.FailWithMsg(c, "解析节点链接失败: "+reason)
+			}
 			return
 		}
 		utils.FailWithMsg(c, "添加失败检查一下是否节点重复")

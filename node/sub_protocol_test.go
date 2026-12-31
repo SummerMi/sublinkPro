@@ -311,3 +311,52 @@ func TestRealityExtensionsPlainAndBase64SubscriptionImport(t *testing.T) {
 		}
 	}
 }
+
+func TestTsubasaSubscriptionImportFormats(t *testing.T) {
+	const linkPlain = "tsubasa://pw%3Aone@tsubasa.example:15300?obfs=tls&also=192.0.2.10,2001:db8::10#TS-One"
+	const linkQUIC = "tsubasa://pw%3Atwo@[2001:db8::20]:15300?transport=faketcp-auto&look=quic&sni=quic.example.org&hello=browser#TS-QUIC"
+	clash := `proxies:
+  - name: TS-YAML
+    type: tsubasa
+    server: ts-yaml.example
+    port: 15301
+    password: yaml-pass
+    obfs: true
+    mtu: 1380
+`
+	for format, data := range map[string]string{
+		"plain":  linkPlain + "\n" + linkQUIC + "\n",
+		"base64": base64.StdEncoding.EncodeToString([]byte(linkPlain + "\n" + linkQUIC + "\n")),
+		"yaml":   clash,
+	} {
+		t.Run(format, func(t *testing.T) {
+			config, _, providerErr := parseClashConfigData(t.Context(), nil, "", []byte(data), "", models.AirportRequestHeaders{})
+			if providerErr != nil || config.incompleteLinks {
+				t.Fatalf("incomplete=%v providerErr=%v", config.incompleteLinks, providerErr)
+			}
+			if format == "yaml" {
+				if len(config.Proxies) != 1 {
+					t.Fatalf("expected 1 proxy from YAML, got %d", len(config.Proxies))
+				}
+				stored := GenerateProxyLink(config.Proxies[0])
+				extra, _ := protocol.EncodeClashExtra(config.Proxies[0])
+				restored, err := protocol.LinkToProxy(protocol.Urls{Url: stored, ClashExtra: extra}, protocol.OutputConfig{})
+				if err != nil || restored.TsubasaOptions.Obfs == nil || !*restored.TsubasaOptions.Obfs || restored.Mtu != 1380 {
+					t.Fatalf("YAML round-trip lost Tsubasa fields: %+v err=%v link=%s", restored, err, stored)
+				}
+				return
+			}
+			if len(config.Proxies) != 2 {
+				t.Fatalf("expected 2 proxies, got %d", len(config.Proxies))
+			}
+			stored := GenerateProxyLink(config.Proxies[0])
+			if !strings.HasPrefix(stored, "tsubasa://") {
+				t.Fatalf("expected stored tsubasa link, got %s", stored)
+			}
+			p, err := protocol.LinkToProxy(protocol.Urls{Url: stored}, protocol.OutputConfig{})
+			if err != nil || p.Password != "pw:one" || len(p.TsubasaOptions.Also) != 2 {
+				t.Fatalf("link round-trip lost fields: %+v err=%v stored=%s", p, err, stored)
+			}
+		})
+	}
+}

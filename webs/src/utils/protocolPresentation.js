@@ -15,6 +15,7 @@ const FALLBACK_PROTOCOL_META = [
   { name: 'wireguard', label: 'WireGuard', color: '#88171a', icon: 'W', prefixes: ['wg://', 'wireguard://'] },
   { name: 'openvpn', label: 'OpenVPN', color: '#ea7e20', icon: 'O', prefixes: ['openvpn://'] },
   { name: 'mieru', label: 'Mieru', color: '#5f6caf', icon: 'M', prefixes: ['mieru://', 'mierus://'] },
+  { name: 'tsubasa', label: 'Tsubasa', color: '#0e7490', icon: 'T', prefixes: ['tsubasa://'] },
   { name: 'anytls', label: 'AnyTLS', color: '#20a84c', icon: 'A', prefixes: ['anytls://'] },
   { name: 'snell', label: 'Snell', color: '#00897b', icon: 'S', prefixes: ['snell://'] },
   { name: 'socks5', label: 'SOCKS5', color: '#116ea4', icon: 'S', prefixes: ['socks5://'] },

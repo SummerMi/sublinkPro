@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -1868,5 +1869,83 @@ func TestBuildPreparedMihomoYAMLPreservesRealityExtensions(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestGetClientExportsTsubasaSubscriptionFormats(t *testing.T) {
+	setupClientsAPITestDB(t)
+	_, node := createClientSubscriptionFixture(t, writeTestClashTemplate(t), "", "tsubasa-sub", "tsubasa-token", "Tsubasa")
+	const link = "tsubasa://ts-pass@[2001:db8::50]:15300?obfs=tls&mtu=1400#TS%20Node"
+	node.Protocol = "tsubasa"
+	node.Link = link
+	if err := node.Update(false); err != nil {
+		t.Fatal(err)
+	}
+	for _, client := range []string{"clash", "mihomo"} {
+		t.Run(client, func(t *testing.T) {
+			response := performClientRequest(t, http.MethodGet, "/c/?token=tsubasa-token&client="+client)
+			if response.Code != http.StatusOK {
+				t.Fatalf("status %d: %s", response.Code, response.Body)
+			}
+			var config struct {
+				Proxies []map[string]any
+			}
+			if err := yaml.Unmarshal(response.Body.Bytes(), &config); err != nil {
+				t.Fatal(err)
+			}
+			if len(config.Proxies) != 1 {
+				t.Fatalf("expected 1 proxy, got %d", len(config.Proxies))
+			}
+			proxy := config.Proxies[0]
+			if proxy["type"] != "tsubasa" || proxy["server"] != "2001:db8::50" || proxy["password"] != "ts-pass" ||
+				proxy["obfs"] != true || proxy["udp"] != true {
+				t.Fatalf("unexpected tsubasa proxy in YAML: %#v", proxy)
+			}
+			if port, ok := proxy["port"].(int); !ok || port != 15300 {
+				t.Fatalf("port = %#v", proxy["port"])
+			}
+			if proxy["mtu"] != 1400 {
+				t.Fatalf("mtu = %#v", proxy["mtu"])
+			}
+		})
+	}
+	t.Run("uri plain links", func(t *testing.T) {
+		response := performClientRequest(t, http.MethodGet, "/c/?token=tsubasa-token&client=uri")
+		if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "tsubasa://") {
+			t.Fatalf("uri export status=%d body=%s", response.Code, response.Body)
+		}
+	})
+	t.Run("v2ray skips tsubasa", func(t *testing.T) {
+		response := performClientRequest(t, http.MethodGet, "/c/?token=tsubasa-token&client=v2ray")
+		if response.Code != http.StatusOK {
+			t.Fatalf("v2ray status=%d", response.Code)
+		}
+		decoded := utils.Base64Decode(response.Body.String())
+		if strings.Contains(decoded, "tsubasa://") {
+			t.Fatalf("v2ray output must not contain tsubasa links: %s", decoded)
+		}
+	})
+}
+
+func TestTsubasaManualImportViaAndFaketcpReturnExplicitReason(t *testing.T) {
+	setupClientsAPITestDB(t)
+	for _, link := range []string{
+		"tsubasa://pw@relay.example:15300?via=relaypw#Chain",
+		"tsubasa://pw@node.example:15300?transport=faketcp#FT",
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/nodes/add", strings.NewReader(url.Values{"link": {link}}.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		recorder := httptest.NewRecorder()
+		gin.SetMode(gin.TestMode)
+		ctx, _ := gin.CreateTestContext(recorder)
+		ctx.Request = req
+		NodeAdd(ctx)
+		if recorder.Code == http.StatusOK && !strings.Contains(recorder.Body.String(), "失败") {
+			t.Fatalf("expected failure for %s, got %s", link, recorder.Body)
+		}
+		body := recorder.Body.String()
+		if !strings.Contains(body, "解析节点链接失败") || (!strings.Contains(body, "via") && !strings.Contains(body, "faketcp")) {
+			t.Fatalf("expected explicit rejection reason for %s, got %s", link, body)
+		}
 	}
 }

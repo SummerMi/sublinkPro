@@ -74,6 +74,8 @@ YAML 排版、注释或节点顺序变化时，匹配到的节点会保留 ID、
 
 机场订阅支持 Clash/mihomo YAML 中的 `type: sudoku` 节点，以及明文或 Base64 节点列表中的官方 `sudoku://` 短链。可在机场协议筛选中选择 `Sudoku`，只导入该协议的节点。参见 [Sudoku 支持](subscription-share.zh-CN.md#sudoku-支持)。
 
+机场订阅同时支持 `tsubasa://` 链接与 `type: tsubasa` YAML 节点。在机场协议筛选中选择 `Tsubasa` 可只导入该协议。参见 [Tsubasa 支持](subscription-share.zh-CN.md#tsubasa-支持)。
+
 ### NaiveProxy 兼容说明
 
 机场订阅支持 Clash/mihomo YAML 中的 `type: naive` 节点，以及明文或 Base64 节点列表中的 `naive+https://` 或 `naive+quic://` 分享链接。可在机场协议筛选中选择 **NaiveProxy**。 [NaiveProxy 支持](subscription-share.zh-CN.md#naiveproxy-支持)

@@ -1009,7 +1009,7 @@ export default function NodeList() {
     } else {
       // 常规链接格式，按换行符和逗号分割
       nodeLinks = nodeForm.link
-        .split(/[\r\n,]/)
+        .split(/[\r\n]+|,(?=\s*[a-zA-Z][a-zA-Z0-9+.-]*:\/\/)/)
         .map((item) => item.trim())
         .filter((item) => item !== '');
     }

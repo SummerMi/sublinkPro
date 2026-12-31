@@ -73,10 +73,10 @@
 | --- | --- |
 | `clash` / `mihomo` | 共用原生 YAML 渲染器，可输出[协议清单](../../../README.md#-多协议支持)中的各类节点 |
 | `surge` | 原生配置，支持 Shadowsocks、Trojan、VMess、VLESS、Hysteria 2、TUIC、AnyTLS、Snell、HTTP 和 HTTPS |
-| `v2ray` | Base64 编码的节点链接列表，导出时跳过 Mieru、Snell、OpenVPN、Sudoku 和 MASQUE |
+| `v2ray` | Base64 编码的节点链接列表，导出时跳过 Mieru、Snell、OpenVPN、Sudoku、MASQUE、NaiveProxy 和 Tsubasa |
 | `uri` | UTF-8 纯文本节点链接列表，每行一个链接，包含 SublinkPro 自有格式的链接 |
 
-协议兼容说明见 [Hysteria 2](#hysteria-2-链接兼容说明)、[VLESS 和 Trojan REALITY](#vless-reality-兼容说明)、[Mieru](#mieru-输出说明)、[Sudoku](#sudoku-支持)、[MASQUE](#masque-支持)、[NaiveProxy](#naiveproxy-支持)、[Snell](#snell-输出说明)和 [OpenVPN](#openvpn-输出说明)。
+协议兼容说明见 [Hysteria 2](#hysteria-2-链接兼容说明)、[VLESS 和 Trojan REALITY](#vless-reality-兼容说明)、[Mieru](#mieru-输出说明)、[Sudoku](#sudoku-支持)、[MASQUE](#masque-支持)、[NaiveProxy](#naiveproxy-支持)、[Tsubasa](#tsubasa-支持)、[Snell](#snell-输出说明)和 [OpenVPN](#openvpn-输出说明)。
 
 - 在分享详情或批量导出中选择 **URI**。`/c/?token=<shareToken>&client=uri` 应用订阅的筛选、排序和重命名规则，返回所选节点保存的链接。节点过滤脚本和输出脚本收到的客户端类型为 `uri`。包含项目专用链接格式在内的各类链接，由导入客户端决定是否支持。
 - 在 **用户中心 -> Sub-Store** 启用 sidecar 并选择目标后，分享链接还可以请求已选中的扩展目标：`loon`、`egern`、`stash`、`surfboard`、`shadowrocket`、`quanx`、`sing-box`、`json`。
@@ -184,6 +184,16 @@ Hysteria 2 支持 `hy2://` 和 `hysteria2://` 链接。使用 userpass 认证时
 - Clash/mihomo 导出为 `type: naive`，保留凭据、传输协议、SNI、PEM 信任根、ECH、CONNECT 请求头、超时及通用连接选项。UDP 转发需同时开启 `udp` 和 `udp-over-tcp`，并要求服务端支持 UoT。节点测速和 SOCKS5 转发使用内置 Mihomo v1.19.36。导出的 YAML 需要启用 Naive 支持的 Mihomo v1.19.36 或更新版本。 [Mihomo Naive 配置](https://wiki.metacubex.one/config/proxies/naive/) · [Mihomo v1.19.36 发布说明](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36)
 - `client=v2ray` 在 Base64 订阅中输出 HTTPS 和 QUIC 的 NaiveProxy 链接，供使用支持 Naive 的 sing-box 内核的 v2rayN 导入。输出会补上 `security=tls`，并保留 `sni`、`insecure-concurrency` 等客户端可读取的字段。明文 HTTP、自定义 CA、启用 ECH 或带额外 CONNECT 请求头的节点会跳过。导出这类节点或传递 Mihomo 高级选项时，请使用 Clash/mihomo YAML。 [v2rayN Naive 链接解析](https://github.com/2dust/v2rayN/blob/master/v2rayN/ServiceLib/Handler/Fmt/NaiveFmt.cs) · [v2rayN 内核要求](https://github.com/2dust/v2rayN/pull/8819)
 - URI 输出包含 NaiveProxy 链接。SublinkPro 接受 `naive://` 和 `naiveproxy://` 作为 HTTPS 别名，并用 `naive+http://` 表示显式配置的明文 HTTP 传输（默认端口 80）。Mihomo 选项通过链接查询参数保存，其中 `sni`、`ca`、`udp-over-tcp`、`dialer-proxy` 等沿用 YAML 字段名，ECH 使用 `ech`、`ech-config` 和 `ech-query-server-name`。Surge 输出会跳过 NaiveProxy。
+
+## Tsubasa 支持
+
+- 在节点添加对话框直接粘贴 `tsubasa://` 链接（支持单条或按换行批量粘贴），或导入包含 `type: tsubasa` 的 Clash/mihomo YAML、明文或 Base64 链接订阅。在节点 **原始信息** 面板可编辑服务器、端口、密码、传输方式、混淆、外观、`sni`（`look-name`）、`hello`、`also`、`mtu` 与前置代理。
+- 链接解析规则对照提交 `4629332adae24aa39b5d6668364e76c4978a1da7` 的 [mihomo converter.go](https://github.com/MetaCubeX/mihomo/blob/4629332adae24aa39b5d6668364e76c4978a1da7/common/convert/converter.go)：支持默认或 `transport=udp`、`transport=faketcp-auto`（注意 Mihomo 没有 FakeTCP 传输能力，该参数在 Mihomo 中同样只走 UDP）、`obfs=tls`（或 `none`）、`look=quic` 搭配可选 `sni`（导出为 `look-name`）与 `hello=browser`。旧链接 `transport=tcp&look=tls` 与 mihomo 一致归一为 UDP 上的 `look=quic`。`also=` 支持逗号分隔的 IP 或 `IP:端口`；管理界面的批量拆分只在逗号后紧跟另一个 `scheme://` 时分割，不会拆断 `also` 列表。
+- 不支持或会降级的配置会明确报错拒绝，绝不静默改参：`via=` 链式中继、强制 `transport=faketcp`、`quic` 以外的 `look`、同时设置 `obfs=tls` 与 `look`、无 `look=quic` 的 `sni` 或 `hello=browser`，以及非法的 `also` 地址。非零 `mtu` 必须在 508–65507 之间，且 `look=quic` 时至少为 1250；不设置 `mtu` 时保持内核默认。
+- **Yamabiko `ip=` 参数**：`ip=`（如 `ip=10.9.0.0/24`）是 Yamabiko 客户端隧道网段，不属于 Mihomo 出站字段。SublinkPro 在导出 Clash/mihomo YAML 时忽略它，但在保存链接、原始信息编辑、改名及 `client=uri` 普通链接订阅中**保留它**，方便同一订阅同时给 Yamabiko 使用时保留网段。
+- **所需客户端内核**：Tsubasa 是 mihomo **Alpha** 新特性，首次出现在稳定版 `v1.19.36` 之后（已在包含 `4629332adae24aa39b5d6668364e76c4978a1da7` 的 `alpha-cbfc624` 上用 `mihomo -t` 实测普通、`transport=udp`、`obfs=tls` 和 `look=quic` 可用）。请使用包含 Tsubasa 的 Mihomo Alpha 客户端；未包含 Tsubasa 的稳定版内核会拒绝 `type: tsubasa`。
+- **内置测速/延迟与解锁检测局限**：SublinkPro 内置 mihomo 库为 `v1.19.36`，不含 Tsubasa 适配器。在服务端发起 Mihomo 延迟、测速或解锁检测时，内置适配器会返回明确的 `unsupport proxy type: tsubasa` 错误，不会伪装成功。TCP Ping 也不等价于 Tsubasa 会话握手。请通过外部 Alpha mihomo 客户端验证真实连通性。`client=v2ray` 与 Surge 输出会跳过 Tsubasa；`client=clash`、`client=mihomo` 与 `client=uri` 会包含它。
+- 从 Clash YAML 导入的非链接参数（如 `window`、`fec`、`keepalive`、`hop`）会保存在节点的保留 Clash 属性中，原生 `clash`/`mihomo` 导出时完整还原。Sub-Store 桥接转换不还原保留的 `ClashExtra` 字段，且依赖 sidecar 自身解析器支持 Tsubasa。
 
 ## Snell 输出说明
 

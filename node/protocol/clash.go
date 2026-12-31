@@ -197,9 +197,10 @@ type Proxy struct {
 	Version        int      `yaml:"version,omitempty"`        // 版本
 	Token          string   `yaml:"token,omitempty"`          // Tuic 令牌v4
 
-	SudokuOptions *SudokuProxyOptions `yaml:"-" json:"-"`
-	MasqueOptions *MasqueProxyOptions `yaml:"-" json:"-"`
-	NaiveOptions  *naiveProxyOptions  `yaml:"-" json:"-"`
+	SudokuOptions  *SudokuProxyOptions  `yaml:"-" json:"-"`
+	MasqueOptions  *MasqueProxyOptions  `yaml:"-" json:"-"`
+	NaiveOptions   *naiveProxyOptions   `yaml:"-" json:"-"`
+	TsubasaOptions *TsubasaProxyOptions `yaml:"-" json:"-"`
 
 	// OpenVPN 特有字段
 	Proto                string            `yaml:"proto,omitempty"`                 // OpenVPN 传输协议 (tcp/udp)
